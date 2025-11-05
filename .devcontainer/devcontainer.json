@@ -1,11 +1,14 @@
 {
   "name": "Chat App",
-  "image": "mcr.microsoft.com/devcontainers/typescript-node",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:22-bookworm",
   "forwardPorts": [
     3000,
     5432,
     6379
   ],
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
   "customizations": {
     "vscode": {
       "extensions": [

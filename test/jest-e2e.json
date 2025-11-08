@@ -14,5 +14,8 @@
     "^@/(.*)$": "<rootDir>/../src/$1",
     "^@shared/(.*)$": "<rootDir>/../src/shared/$1",
     "^@lib/(.*)$": "<rootDir>/../src/lib/$1"
-  }
+  },
+  "globalSetup": "<rootDir>/hooks/clear-database.ts",
+  "maxWorkers": 1,
+  "testTimeout": 10000
 }

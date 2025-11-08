@@ -1,4 +1,4 @@
-import { type Kysely, sql } from 'kysely';
+import { CompiledQuery, type Kysely, sql } from 'kysely';
 
 export async function up(database: Kysely<unknown>): Promise<void> {
   await database.schema.createSchema('authentication').execute();
@@ -7,12 +7,13 @@ export async function up(database: Kysely<unknown>): Promise<void> {
     .addColumn('id', 'uuid', (column) => column.primaryKey().notNull())
     .addColumn('username', 'text', (column) => column.notNull().unique())
     .addColumn('password', 'text', (column) => column.notNull())
-    .addColumn('createdAt', 'timestamptz', (column) => column.defaultTo(sql`CURRENT_TIMESTAMP`).notNull())
-    .addColumn('updatedAt', 'timestamptz', (column) => column.defaultTo(sql`CURRENT_TIMESTAMP`).notNull())
-    .addColumn('lastSeenAt', 'timestamptz', (column) => column.defaultTo(sql`CURRENT_TIMESTAMP`).notNull())
+    .addColumn('created_at', 'timestamptz', (column) => column.defaultTo(sql`CURRENT_TIMESTAMP`).notNull())
+    .addColumn('updated_at', 'timestamptz', (column) => column.defaultTo(sql`CURRENT_TIMESTAMP`).notNull())
+    .addColumn('last_seen_at', 'timestamptz', (column) => column.defaultTo(sql`CURRENT_TIMESTAMP`).notNull())
     .execute();
 
-  await database.schema.createIndex('usersUsernameIndex').on('authentication.users').column('username').execute();
+  await sql`CREATE EXTENSION IF NOT EXISTS pg_trgm;`.execute(database);
+  await database.schema.createIndex('users_username_index').on('authentication.users').using('gin').expression(sql`username gin_trgm_ops`).execute();
 }
 
 export async function down(database: Kysely<unknown>) {

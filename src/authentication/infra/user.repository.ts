@@ -1,4 +1,5 @@
 import type { Kysely } from 'kysely';
+import { sql } from 'kysely';
 import type { DB } from 'kysely-codegen';
 import { InjectKysely } from 'nestjs-kysely';
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -16,10 +17,10 @@ export class UserRepository {
     const userData = await this.database
       .selectFrom('authentication.users')
       .where('username', '=', username)
-      .select(['id', 'username', 'password'])
+      .select(['id', 'username', 'password', 'lastSeenAt'])
       .executeTakeFirst();
     if (!userData) return Result.fail(new UserNotFoundError());
-    const user = User.from(userData.id, userData.username, userData.password);
+    const user = User.from(userData.id, userData.username, userData.password, userData.lastSeenAt);
     return Result.ok(user);
   }
 
@@ -27,10 +28,10 @@ export class UserRepository {
     const userData = await this.database
       .selectFrom('authentication.users')
       .where('id', '=', id)
-      .select(['id', 'username', 'password'])
+      .select(['id', 'username', 'password', 'lastSeenAt'])
       .executeTakeFirst();
     if (!userData) return Result.fail(new UserNotFoundError());
-    const user = User.from(userData.id, userData.username, userData.password);
+    const user = User.from(userData.id, userData.username, userData.password, userData.lastSeenAt);
     return Result.ok(user);
   }
 
@@ -45,10 +46,45 @@ export class UserRepository {
           username: data.username,
           password: data.password,
         })
-        .returning(['id', 'username', 'password'])
+        .returning(['id', 'username', 'password', 'lastSeenAt'])
         .executeTakeFirstOrThrow();
-      const user = User.from(userData.id, userData.username, userData.password);
+      const user = User.from(userData.id, userData.username, userData.password, userData.lastSeenAt);
       return Result.ok(user);
+    } catch (error) {
+      return Result.fail(
+        new ApplicationError({
+          code: HttpStatus.INTERNAL_SERVER_ERROR,
+          message: 'Internal server error occurred',
+          originalError: error,
+        }),
+      );
+    }
+  }
+
+  async listUsers(params: {
+    usernameQuery: string;
+    excludeUserId: string;
+    limit: number;
+    offset: number;
+  }) {
+    try {
+      const { usernameQuery, excludeUserId, limit, offset } = params;
+      
+      const usersData = await this.database
+        .selectFrom('authentication.users')
+        .where('id', '!=', excludeUserId)
+        .where(sql`username`, 'ilike', `${usernameQuery}%`)
+        .select(['id', 'username', 'lastSeenAt'])
+        .orderBy('lastSeenAt', 'desc')
+        .limit(limit)
+        .offset(offset)
+        .execute();
+
+      const users = usersData.map((userData) =>
+        User.from(userData.id, userData.username, '', userData.lastSeenAt)
+      );
+
+      return Result.ok(users);
     } catch (error) {
       return Result.fail(
         new ApplicationError({

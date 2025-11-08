@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { BadRequestError } from './errors/bad-request.error';
 import { User } from '../domain/user';
 import { UserExistsError } from './errors/user-exists.error';
@@ -17,11 +16,15 @@ export type UserDTO = {
   username: string;
 };
 
+export type UserListItemDTO = {
+  username: string;
+  lastSeenAt: string;
+};
+
 @Injectable()
 export class AuthenticationService {
   constructor(
     private readonly userRepository: UserRepository,
-    private readonly jwtService: JwtService,
   ) {}
 
   async createUser({ username, password, passwordConfirmation }: CreateUser): Promise<UserDTO> {
@@ -38,8 +41,7 @@ export class AuthenticationService {
     return { id: createdUser.id, username: createdUser.username };
   }
 
-  async authenticateUser(username: string, plainPassword: string): Promise<UserDTO & { token: string }> {
-    const user = User.create(username, plainPassword);
+  async authenticateUser(username: string, plainPassword: string): Promise<UserDTO> {
     const result = await this.userRepository.getByUsername(username);
     if (result.isError()) {
       if (result.error instanceof UserNotFoundError) {
@@ -50,8 +52,7 @@ export class AuthenticationService {
     const foundUser = result.unwrap();
     const passwordMatch = foundUser.comparePassword(plainPassword);
     if (!passwordMatch) throw new BadRequestError('Invalid credentials provided');
-    const token = this.getJwtToken(user.id);
-    return { id: foundUser.id, username: foundUser.username, token };
+    return { id: foundUser.id, username: foundUser.username };
   }
 
   async getUserById(id: string): Promise<UserDTO> {
@@ -61,16 +62,32 @@ export class AuthenticationService {
     return { id: user.id, username: user.username };
   }
 
-  getJwtToken(userId: string): string {
-    const payload = { userId };
-    const token = this.jwtService.sign(payload);
-    return token;
-  }
-
   async getUserByUsername(username: string): Promise<UserDTO> {
     const result = await this.userRepository.getByUsername(username);
     if (result.isError()) throw new UserNotFoundError();
     const user = result.unwrap();
     return { id: user.id, username: user.username };
+  }
+
+  async listUsers(params: {
+    usernameQuery: string;
+    currentUserId: string;
+    page: number;
+    limit: number;
+  }): Promise<{ users: UserListItemDTO[]; page: number; limit: number }> {
+    const offset = (params.page - 1) * params.limit;
+    const result = await this.userRepository.listUsers({
+      usernameQuery: params.usernameQuery,
+      excludeUserId: params.currentUserId,
+      limit: params.limit,
+      offset,
+    });
+    if (result.isError()) throw result.unwrap();
+    const users = result.unwrap();
+    const userDTOs = users.map((user) => ({
+      username: user.username,
+      lastSeenAt: user.lastSeenAt.toISOString(),
+    }));
+    return { users: userDTOs, page: params.page, limit: params.limit };
   }
 }

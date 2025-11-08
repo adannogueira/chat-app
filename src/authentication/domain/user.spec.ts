@@ -40,13 +40,15 @@ describe('User', () => {
   it('Recreates user from stored userdata', () => {
     const id = randomUUID()
     const username = faker.internet.username()
-    const hash = faker.internet.jwt()
+    const hash = faker.string.hexadecimal({ length: 32 })
+    const lastSeenAt = new Date()
 
-    const user = User.from(id, username, hash)
+    const user = User.from(id, username, hash, lastSeenAt)
 
     expect(user.id).toBe(id)
     expect(user.password).toBe(hash)
     expect(user.username).toBe(username)
+    expect(user.lastSeenAt).toEqual(lastSeenAt)
   })
 
   it('Compares plain password with stored hash', () => {

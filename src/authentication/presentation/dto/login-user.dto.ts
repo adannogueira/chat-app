@@ -14,7 +14,6 @@ const loginInputSchema = z
 const loginOutputSchema = z.object({
   id: z.uuid().describe("The user's identification"),
   username: z.string().describe("The user's username"),
-  token: z.jwt().describe("The user's authorization token"),
 });
 
 export class LoginInputDto extends createZodDto(loginInputSchema) {}

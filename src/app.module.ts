@@ -4,6 +4,7 @@ import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { AuthenticationModule } from '@/authentication/auth.module';
 import { ConfigurationModule } from '@/configuration/configuration.module';
 import { DatabaseModule } from '@/database/database.module';
+import { ConversationModule } from '@/conversation/conversation.module';
 import { ZodExceptionFilter } from '@/shared/filters/zod-exception.filter';
 
 @Module({
@@ -11,6 +12,7 @@ import { ZodExceptionFilter } from '@/shared/filters/zod-exception.filter';
     DatabaseModule,
     ConfigurationModule,
     AuthenticationModule,
+    ConversationModule,
   ],
   controllers: [],
   providers: [

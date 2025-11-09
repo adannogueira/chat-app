@@ -6,7 +6,7 @@ import { config } from "dotenv";
 config();
 
 export default async function clearDatabase() {
-  const tables = ['authentication.users'] as const;
+  const tables = ['authentication.users', 'public.conversations'] as const;
   const dialect = new PostgresDialect({
     pool: new Pool({ connectionString: process.env.DATABASE_URL }),
   });

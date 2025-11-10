@@ -1,5 +1,5 @@
 import { faker } from "@faker-js/faker/locale/pt_BR";
-import { Message } from "./message";
+import { Message, MessageCreatedDomainEvent } from "./message";
 import { randomUUID } from "node:crypto";
 
 describe('Message', () => {
@@ -59,6 +59,15 @@ describe('Message', () => {
       expect(message.createdAt.getTime()).toBeGreaterThanOrEqual(beforeCreation.getTime());
       expect(message.createdAt.getTime()).toBeLessThanOrEqual(afterCreation.getTime());
       expect(message.updatedAt).toEqual(message.createdAt);
+      
+      const events = message.getEvents();
+      expect(events).toHaveLength(1);
+      expect(events[0]).toBeInstanceOf(MessageCreatedDomainEvent);
+      expect(events[0]!.messageId).toBe(message.id);
+      expect(events[0]!.conversationId).toBe(conversationId);
+      expect(events[0]!.authorId).toBe(authorId);
+      expect(events[0]!.content).toBe(content);
+      expect(events[0]!.createdAt).toEqual(message.createdAt);
     });
 
     it('Creates message with valid content at maximum length', () => {

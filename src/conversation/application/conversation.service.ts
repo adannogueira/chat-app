@@ -119,6 +119,20 @@ export class ConversationService {
     return conversations.map((conversation) => this.toDTO(conversation));
   }
 
+  async updateLastMessageTimestamp(data: {
+    conversationId: string;
+    timestamp: Date;
+  }): Promise<void> {
+    const result = await this.conversationRepository.getById(data.conversationId);
+    if (result.isError()) throw result.unwrap();
+    
+    const conversation = result.unwrap();
+    const updatedConversation = conversation.updateLastMessage(data.timestamp);
+    
+    const updateResult = await this.conversationRepository.update(updatedConversation);
+    if (updateResult.isError()) throw updateResult.unwrap();
+  }
+
   private toDTO(conversation: Conversation): ConversationDTO {
     return {
       id: conversation.id,

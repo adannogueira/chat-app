@@ -20,7 +20,7 @@ export class Conversation {
     readonly name: string,
     readonly type: ConversationType,
     private _participants: Set<string>,
-    readonly lastMessage: Date | null,
+    private _lastMessage: Date | null,
     readonly owner: string,
   ) {}
 
@@ -63,6 +63,11 @@ export class Conversation {
     return this;
   }
 
+  updateLastMessage(messageTimestamp: Date): Conversation {
+    this._lastMessage = messageTimestamp;
+    return this;
+  }
+
   canLeave(userId: string): boolean {
     return !this.isOwner(userId) && this.isParticipant(userId);
   }
@@ -81,5 +86,9 @@ export class Conversation {
 
   get participants(): string[] {
     return Array.from(this._participants);
+  }
+
+  get lastMessage(): Date | null {
+    return this._lastMessage;
   }
 }

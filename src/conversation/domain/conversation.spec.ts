@@ -459,4 +459,42 @@ describe('Conversation', () => {
       expect(conversation.canLeave(nonParticipant)).toBe(false);
     });
   });
+
+  describe('updateLastMessage', () => {
+    it('Updates the lastMessage timestamp', () => {
+      const owner = randomUUID();
+      const conversation = Conversation.create(
+        faker.lorem.words(3),
+        ConversationType.GROUP,
+        owner,
+        [],
+      );
+
+      expect(conversation.lastMessage).toBeNull();
+
+      const messageTimestamp = new Date('2025-11-09T12:00:00Z');
+      const updatedConversation = conversation.updateLastMessage(messageTimestamp);
+
+      expect(updatedConversation.lastMessage).toEqual(messageTimestamp);
+    });
+
+    it('Can update lastMessage multiple times', () => {
+      const owner = randomUUID();
+      const conversation = Conversation.create(
+        faker.lorem.words(3),
+        ConversationType.GROUP,
+        owner,
+        [],
+      );
+
+      const firstMessage = new Date('2025-11-09T12:00:00Z');
+      const secondMessage = new Date('2025-11-09T13:00:00Z');
+
+      conversation.updateLastMessage(firstMessage);
+      expect(conversation.lastMessage).toEqual(firstMessage);
+
+      conversation.updateLastMessage(secondMessage);
+      expect(conversation.lastMessage).toEqual(secondMessage);
+    });
+  });
 });

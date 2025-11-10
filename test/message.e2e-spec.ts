@@ -51,6 +51,42 @@ describe('Message (e2e)', () => {
       expect(response.body.isEdited).toBe(false);
     });
 
+    it('should update conversation lastMessage when message is sent', async () => {
+      const password = faker.internet.password({ length: 6 });
+      const username = faker.internet.username();
+      await dsl.user.createUser({ username, password, passwordConfirmation: password });
+      const loginResponse = await dsl.user.loginUser({ username, password });
+      const sessionCookie = loginResponse.headers['set-cookie'].join('; ');
+
+      const conversationResponse = await dsl.conversation.createConversation(
+        { name: 'Test Conversation', type: 'group', participants: [] },
+        sessionCookie,
+      );
+      const initialConv = await dsl.conversation.getConversation(
+        conversationResponse.body.id,
+        sessionCookie,
+      );
+      expect(initialConv.body.lastMessage).toBeNull();
+
+      const messageResponse = await dsl.message.sendMessage(
+        {
+          content: faker.lorem.sentence(),
+          conversationId: conversationResponse.body.id,
+        },
+        sessionCookie,
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const updatedConv = await dsl.conversation.getConversation(
+        conversationResponse.body.id,
+        sessionCookie,
+      );
+      expect(updatedConv.body.lastMessage).not.toBeNull();
+      expect(new Date(updatedConv.body.lastMessage!).getTime()).toBeGreaterThanOrEqual(
+        new Date(messageResponse.body.createdAt).getTime() - 1000,
+      );
+    });
+
     it('should send a reply message', async () => {
       const password = faker.internet.password({ length: 6 });
       const username = faker.internet.username();

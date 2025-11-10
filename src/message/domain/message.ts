@@ -1,6 +1,16 @@
 import { randomUUID } from "node:crypto";
 import z from "zod";
 
+export class MessageCreatedDomainEvent {
+  constructor(
+    public readonly messageId: string,
+    public readonly conversationId: string,
+    public readonly authorId: string,
+    public readonly content: string,
+    public readonly createdAt: Date,
+  ) {}
+}
+
 export class Message {
   private static readonly contentSchema = z
     .string({ message: 'content should be a string' })
@@ -10,6 +20,8 @@ export class Message {
 
   private static readonly uuidSchema = z
     .uuid({ message: 'id should be a valid UUID' });
+
+  private domainEvents: MessageCreatedDomainEvent[] = [];
 
   private constructor(
     readonly id: string,
@@ -27,12 +39,13 @@ export class Message {
     authorId: string,
     conversationId: string,
     parentId: string | null = null,
-  ) {
+  ): Message {
     const id = randomUUID();
     const now = new Date();
-    return new Message(
+    const parsedContent = Message.contentSchema.parse(content);
+    const message = new Message(
       id,
-      Message.contentSchema.parse(content),
+      parsedContent,
       Message.uuidSchema.parse(authorId),
       Message.uuidSchema.parse(conversationId),
       now,
@@ -40,6 +53,12 @@ export class Message {
       false,
       parentId ? Message.uuidSchema.parse(parentId) : null,
     );
+    
+    message.domainEvents.push(
+      new MessageCreatedDomainEvent(id, conversationId, authorId, parsedContent, now)
+    );
+    
+    return message;
   }
 
   static from(
@@ -91,5 +110,13 @@ export class Message {
 
   get isEdited(): boolean {
     return this._isEdited;
+  }
+
+  getEvents(): readonly MessageCreatedDomainEvent[] {
+    return [...this.domainEvents];
+  }
+
+  clearEvents(): void {
+    this.domainEvents = [];
   }
 }

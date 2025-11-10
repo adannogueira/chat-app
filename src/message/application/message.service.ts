@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MessageRepository } from '../infra/message.repository';
 import { Message } from '../domain/message';
 import { ApplicationError } from '@/shared/application.error';
 import { ConversationService } from '@/conversation/application/conversation.service';
+import { MessageCreatedEvent } from '@/shared/events/message-created.event';
 
 export type MessageDTO = {
   id: string;
@@ -20,6 +22,7 @@ export class MessageService {
   constructor(
     private readonly messageRepository: MessageRepository,
     private readonly conversationService: ConversationService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async sendMessage(data: {
@@ -58,6 +61,20 @@ export class MessageService {
     const result = await this.messageRepository.create(message);
     if (result.isError()) throw result.unwrap();
     const createdMessage = result.unwrap();
+    
+    const domainEvents = message.getEvents();
+    for (const domainEvent of domainEvents) {
+      const integrationEvent = new MessageCreatedEvent(
+        domainEvent.messageId,
+        domainEvent.conversationId,
+        domainEvent.authorId,
+        domainEvent.content,
+        domainEvent.createdAt,
+      );
+      this.eventEmitter.emit('message.created', integrationEvent);
+    }
+    message.clearEvents();
+
     return this.toDTO(createdMessage);
   }
 

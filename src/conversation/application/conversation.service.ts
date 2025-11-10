@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConversationRepository } from '../infra/conversation.repository';
 import { Conversation, ConversationType } from '../domain/conversation';
 import { ApplicationError } from '@/shared/application.error';
+import { DomainEventPublisher } from '@/messaging/application/domain-event-publisher.service';
 
 export type ConversationDTO = {
   id: string;
@@ -14,7 +15,10 @@ export type ConversationDTO = {
 
 @Injectable()
 export class ConversationService {
-  constructor(private readonly conversationRepository: ConversationRepository) {}
+  constructor(
+    private readonly conversationRepository: ConversationRepository,
+    private readonly domainEventPublisher: DomainEventPublisher,
+  ) {}
 
   async createConversation(data: {
     name: string;
@@ -26,6 +30,11 @@ export class ConversationService {
     const result = await this.conversationRepository.create(conversation);
     if (result.isError()) throw result.unwrap();
     const createdConversation = result.unwrap();
+    
+    const domainEvents = conversation.getEvents();
+    this.domainEventPublisher.publish(domainEvents);
+    conversation.clearEvents();
+    
     return this.toDTO(createdConversation);
   }
 
@@ -49,9 +58,14 @@ export class ConversationService {
         message: 'Conversation has reached maximum number of participants',
       });
     }
-    const updatedConversation = conversation.addParticipant(data.userId);
+    const updatedConversation = conversation.addParticipant(data.userId, data.requestingUserId);
     const updateResult = await this.conversationRepository.update(updatedConversation);
     if (updateResult.isError()) throw updateResult.unwrap();
+    
+    const domainEvents = conversation.getEvents();
+    this.domainEventPublisher.publish(domainEvents);
+    conversation.clearEvents();
+    
     return this.toDTO(updateResult.unwrap());
   }
 

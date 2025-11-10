@@ -4,7 +4,7 @@ import { MessageRepository } from '../infra/message.repository';
 import { Message } from '../domain/message';
 import { ApplicationError } from '@/shared/application.error';
 import { ConversationService } from '@/conversation/application/conversation.service';
-import { MessageCreatedEvent } from '@/shared/events/message-created.event';
+import { DomainEventPublisher } from '@/messaging/application/domain-event-publisher.service';
 
 export type MessageDTO = {
   id: string;
@@ -22,7 +22,7 @@ export class MessageService {
   constructor(
     private readonly messageRepository: MessageRepository,
     private readonly conversationService: ConversationService,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly domainEventPublisher: DomainEventPublisher,
   ) {}
 
   async sendMessage(data: {
@@ -63,16 +63,7 @@ export class MessageService {
     const createdMessage = result.unwrap();
     
     const domainEvents = message.getEvents();
-    for (const domainEvent of domainEvents) {
-      const integrationEvent = new MessageCreatedEvent(
-        domainEvent.messageId,
-        domainEvent.conversationId,
-        domainEvent.authorId,
-        domainEvent.content,
-        domainEvent.createdAt,
-      );
-      this.eventEmitter.emit('message.created', integrationEvent);
-    }
+    this.domainEventPublisher.publish(domainEvents);
     message.clearEvents();
 
     return this.toDTO(createdMessage);
@@ -95,6 +86,11 @@ export class MessageService {
     const editedMessage = message.edit(data.content, data.userId);
     const updateResult = await this.messageRepository.update(editedMessage);
     if (updateResult.isError()) throw updateResult.unwrap();
+    
+    const domainEvents = message.getEvents();
+    this.domainEventPublisher.publish(domainEvents);
+    message.clearEvents();
+    
     return this.toDTO(updateResult.unwrap());
   }
 
@@ -111,6 +107,12 @@ export class MessageService {
         message: 'You can only delete your own messages',
       });
     }
+    
+    message.markAsDeleted();
+    const domainEvents = message.getEvents();
+    this.domainEventPublisher.publish(domainEvents);
+    message.clearEvents();
+    
     const deleteResult = await this.messageRepository.delete(data.messageId);
     if (deleteResult.isError()) throw deleteResult.unwrap();
   }

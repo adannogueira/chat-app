@@ -8,6 +8,25 @@ export class MessageCreatedDomainEvent {
     public readonly authorId: string,
     public readonly content: string,
     public readonly createdAt: Date,
+    public readonly parentId: string | null,
+  ) {}
+}
+
+export class MessageUpdatedDomainEvent {
+  constructor(
+    public readonly messageId: string,
+    public readonly conversationId: string,
+    public readonly authorId: string,
+    public readonly content: string,
+    public readonly updatedAt: Date,
+  ) {}
+}
+
+export class MessageDeletedDomainEvent {
+  constructor(
+    public readonly messageId: string,
+    public readonly conversationId: string,
+    public readonly authorId: string,
   ) {}
 }
 
@@ -21,7 +40,7 @@ export class Message {
   private static readonly uuidSchema = z
     .uuid({ message: 'id should be a valid UUID' });
 
-  private domainEvents: MessageCreatedDomainEvent[] = [];
+  private domainEvents: (MessageCreatedDomainEvent | MessageUpdatedDomainEvent | MessageDeletedDomainEvent)[] = [];
 
   private constructor(
     readonly id: string,
@@ -55,7 +74,7 @@ export class Message {
     );
     
     message.domainEvents.push(
-      new MessageCreatedDomainEvent(id, conversationId, authorId, parsedContent, now)
+      new MessageCreatedDomainEvent(id, conversationId, authorId, parsedContent, now, parentId)
     );
     
     return message;
@@ -85,7 +104,18 @@ export class Message {
     this._content = parsedContent;
     this._updatedAt = new Date();
     this._isEdited = true;
+    
+    this.domainEvents.push(
+      new MessageUpdatedDomainEvent(this.id, this.conversationId, this.authorId, parsedContent, this._updatedAt)
+    );
+    
     return this;
+  }
+
+  markAsDeleted(): void {
+    this.domainEvents.push(
+      new MessageDeletedDomainEvent(this.id, this.conversationId, this.authorId)
+    );
   }
 
   canEdit(userId: string): boolean {
@@ -112,7 +142,7 @@ export class Message {
     return this._isEdited;
   }
 
-  getEvents(): readonly MessageCreatedDomainEvent[] {
+  getEvents(): readonly (MessageCreatedDomainEvent | MessageUpdatedDomainEvent | MessageDeletedDomainEvent)[] {
     return [...this.domainEvents];
   }
 

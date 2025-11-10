@@ -1,18 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { PassportSerializer } from '@nestjs/passport';
-import { AuthenticationService } from '../application/authentication.service';
-import { User } from '../domain/user';
+import { AuthenticationService, type UserDTO } from '../application/authentication.service';
 
 @Injectable()
 export class SessionSerializer extends PassportSerializer {
   constructor(private readonly authenticationService: AuthenticationService) {
     super();
   }
-  serializeUser(user: User, done: Function) {
-    done(null, user);
+  serializeUser(user: UserDTO, done: Function) {
+    done(null, user.id);
   }
-  async deserializeUser(user: User, done: Function) {
-    const userDb = await this.authenticationService.getUserById(user.id);
-    return userDb ? done(null, userDb) : done(null, null);
+  async deserializeUser(userId: string, done: Function) {
+    try {
+      const userDb = await this.authenticationService.getUserById(userId);
+      return userDb ? done(null, userDb) : done(null, null);
+    } catch (error) {
+      return done(null, null);
+    }
   }
 }

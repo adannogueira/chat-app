@@ -6,32 +6,27 @@ import { AuthenticationService } from './application/authentication.service';
 import { LocalStrategy } from './application/strategies/local.strategy';
 import { AuthenticationController } from './presentation/controllers/authentication.controller';
 import { SessionSerializer } from './infra/passport.serializer';
-import session from 'express-session';
 import passport from 'passport';
-import { EnvService } from '@/configuration/env.service';
+import { SessionConfigService } from '@/shared/session-config.service';
 
 @Module({
   imports: [
     PassportModule.register({ session: true }),
     ConfigurationModule,
   ],
-  providers: [UserRepository, AuthenticationService, LocalStrategy, SessionSerializer],
-  controllers: [AuthenticationController]
+  providers: [UserRepository, AuthenticationService, LocalStrategy, SessionSerializer, SessionConfigService],
+  controllers: [AuthenticationController],
+  exports: [SessionConfigService],
 })
 export class AuthenticationModule implements NestModule {
-  constructor(private readonly envService: EnvService) {}
+  constructor(private readonly sessionConfigService: SessionConfigService) {}
 
-  configure(consumer: MiddlewareConsumer) {
+  async configure(consumer: MiddlewareConsumer) {
+    await this.sessionConfigService.ensureInitialized();
+    
     consumer
       .apply(
-        session({
-          secret: this.envService.get('COOKIE_SECRET'),
-          saveUninitialized: false,
-          resave: false,
-          cookie: {
-            maxAge: this.envService.get('SESSION_AGE'),
-          },
-        }),
+        this.sessionConfigService.getSessionMiddleware(),
         passport.initialize(),
         passport.session(),
       )

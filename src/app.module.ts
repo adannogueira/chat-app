@@ -8,6 +8,7 @@ import { DatabaseModule } from '@/database/database.module';
 import { ConversationModule } from '@/conversation/conversation.module';
 import { MessageModule } from '@/message/message.module';
 import { MessagingModule } from '@/messaging/messaging.module';
+import { EventPublisherModule } from '@/shared/event-publisher.module';
 import { ZodExceptionFilter } from '@/shared/filters/zod-exception.filter';
 
 @Module({
@@ -15,6 +16,7 @@ import { ZodExceptionFilter } from '@/shared/filters/zod-exception.filter';
     EventEmitterModule.forRoot(),
     DatabaseModule,
     ConfigurationModule,
+    EventPublisherModule,
     AuthenticationModule,
     ConversationModule,
     MessageModule,

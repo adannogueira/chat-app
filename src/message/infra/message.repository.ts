@@ -4,7 +4,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { Message } from '../domain/message';
 import { ApplicationError } from '@shared/application.error';
 import { Result } from '@/shared/lib/result';
-import { DB } from 'kysely-codegen';
+import { DB } from '@/database/db';
 
 @Injectable()
 export class MessageRepository {

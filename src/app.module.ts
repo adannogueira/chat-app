@@ -8,8 +8,11 @@ import { DatabaseModule } from '@/database/database.module';
 import { ConversationModule } from '@/conversation/conversation.module';
 import { MessageModule } from '@/message/message.module';
 import { MessagingModule } from '@/messaging/messaging.module';
+import { MetricsModule } from '@/metrics/metrics.module';
+import { LoggerModule } from '@/logger/logger.module';
 import { EventPublisherModule } from '@/shared/event-publisher.module';
 import { ZodExceptionFilter } from '@/shared/filters/zod-exception.filter';
+import { GlobalExceptionFilter } from '@/shared/filters/global-exception.filter';
 
 @Module({
   imports: [
@@ -17,6 +20,8 @@ import { ZodExceptionFilter } from '@/shared/filters/zod-exception.filter';
     DatabaseModule,
     ConfigurationModule,
     EventPublisherModule,
+    MetricsModule,
+    LoggerModule,
     AuthenticationModule,
     ConversationModule,
     MessageModule,
@@ -26,6 +31,7 @@ import { ZodExceptionFilter } from '@/shared/filters/zod-exception.filter';
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
+    { provide: APP_FILTER, useClass: GlobalExceptionFilter },
     { provide: APP_FILTER, useClass: ZodExceptionFilter },
   ],
 })

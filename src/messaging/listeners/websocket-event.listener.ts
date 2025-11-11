@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MessageCreatedEvent } from '@/shared/events/message-created.event';
 import { MessageReplyEvent } from '@/shared/events/message-reply.event';
@@ -8,19 +8,19 @@ import { ConversationCreatedEvent } from '@/shared/events/conversation-created.e
 import { ConversationInvitedEvent } from '@/shared/events/conversation-invited.event';
 import { MessagingGateway } from '../gateway/messaging.gateway';
 import { ConversationService } from '@/conversation/application/conversation.service';
+import { LokiLoggerService } from '@/logger/loki-logger.service';
 
 @Injectable()
 export class WebSocketEventListener {
-  private readonly logger = new Logger(WebSocketEventListener.name);
 
   constructor(
     private readonly messagingGateway: MessagingGateway,
     private readonly conversationService: ConversationService,
+    private readonly logger: LokiLoggerService,
   ) {}
 
   @OnEvent('message.created')
   async handleMessageCreated(event: MessageCreatedEvent) {
-    this.logger.log(`Broadcasting message.created for message ${event.messageId}`);
     try {
       const conversation = await this.conversationService.getConversation({
         conversationId: event.conversationId,
@@ -33,14 +33,18 @@ export class WebSocketEventListener {
         content: event.content,
         createdAt: event.createdAt.toISOString(),
       });
-    } catch (error) {
-      this.logger.error(`Failed to broadcast message.created for message ${event.messageId}`, error);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      this.logger.error(
+        `Failed to broadcast message.created for message ${event.messageId}: ${error.message}`,
+        error.stack,
+        WebSocketEventListener.name,
+      );
     }
   }
 
   @OnEvent('message.reply')
   async handleMessageReply(event: MessageReplyEvent) {
-    this.logger.log(`Broadcasting message.reply for message ${event.messageId}`);
     try {
       const conversation = await this.conversationService.getConversation({
         conversationId: event.conversationId,
@@ -54,14 +58,18 @@ export class WebSocketEventListener {
         createdAt: event.createdAt.toISOString(),
         parentId: event.parentId,
       });
-    } catch (error) {
-      this.logger.error(`Failed to broadcast message.reply for message ${event.messageId}`, error);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      this.logger.error(
+        `Failed to broadcast message.reply for message ${event.messageId}: ${error.message}`,
+        error.stack,
+        WebSocketEventListener.name,
+      );
     }
   }
 
   @OnEvent('message.updated')
   async handleMessageUpdated(event: MessageUpdatedEvent) {
-    this.logger.log(`Broadcasting message.updated for message ${event.messageId}`);
     try {
       const conversation = await this.conversationService.getConversation({
         conversationId: event.conversationId,
@@ -74,14 +82,18 @@ export class WebSocketEventListener {
         content: event.content,
         updatedAt: event.updatedAt.toISOString(),
       });
-    } catch (error) {
-      this.logger.error(`Failed to broadcast message.updated for message ${event.messageId}`, error);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      this.logger.error(
+        `Failed to broadcast message.updated for message ${event.messageId}: ${error.message}`,
+        error.stack,
+        WebSocketEventListener.name,
+      );
     }
   }
 
   @OnEvent('message.deleted')
   async handleMessageDeleted(event: MessageDeletedEvent) {
-    this.logger.log(`Broadcasting message.deleted for message ${event.messageId}`);
     try {
       const conversation = await this.conversationService.getConversation({
         conversationId: event.conversationId,
@@ -92,14 +104,18 @@ export class WebSocketEventListener {
         conversationId: event.conversationId,
         authorId: event.authorId,
       });
-    } catch (error) {
-      this.logger.error(`Failed to broadcast message.deleted for message ${event.messageId}`, error);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      this.logger.error(
+        `Failed to broadcast message.deleted for message ${event.messageId}: ${error.message}`,
+        error.stack,
+        WebSocketEventListener.name,
+      );
     }
   }
 
   @OnEvent('conversation.created')
   async handleConversationCreated(event: ConversationCreatedEvent) {
-    this.logger.log(`Broadcasting conversation.created for conversation ${event.conversationId}`);
     try {
       this.messagingGateway.emitToUsers(event.participants, 'conversation.created', {
         conversationId: event.conversationId,
@@ -108,22 +124,31 @@ export class WebSocketEventListener {
         owner: event.owner,
         participants: event.participants,
       });
-    } catch (error) {
-      this.logger.error(`Failed to broadcast conversation.created for conversation ${event.conversationId}`, error);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      this.logger.error(
+        `Failed to broadcast conversation.created for conversation ${event.conversationId}: ${error.message}`,
+        error.stack,
+        WebSocketEventListener.name,
+      );
     }
   }
 
   @OnEvent('conversation.invited')
   async handleConversationInvited(event: ConversationInvitedEvent) {
-    this.logger.log(`Broadcasting conversation.invited for user ${event.userId} to conversation ${event.conversationId}`);
     try {
       this.messagingGateway.emitToUser(event.userId, 'conversation.invited', {
         conversationId: event.conversationId,
         userId: event.userId,
         addedBy: event.addedBy,
       });
-    } catch (error) {
-      this.logger.error(`Failed to broadcast conversation.invited for user ${event.userId}`, error);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      this.logger.error(
+        `Failed to broadcast conversation.invited for user ${event.userId}: ${error.message}`,
+        error.stack,
+        WebSocketEventListener.name,
+      );
     }
   }
 }

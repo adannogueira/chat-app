@@ -1,10 +1,10 @@
 import type { Kysely } from 'kysely';
-import type { DB } from 'kysely-codegen';
 import { InjectKysely } from 'nestjs-kysely';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Conversation, ConversationType } from '../domain/conversation';
 import { ApplicationError } from '@/shared/application.error';
 import { Result } from '@/shared/lib/result';
+import { DB } from '@/database/db';
 
 @Injectable()
 export class ConversationRepository {

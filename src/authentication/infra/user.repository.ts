@@ -1,6 +1,5 @@
 import type { Kysely } from 'kysely';
 import { sql } from 'kysely';
-import type { DB } from 'kysely-codegen';
 import { InjectKysely } from 'nestjs-kysely';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { User } from '../domain/user';
@@ -8,6 +7,7 @@ import { ApplicationError } from '@shared/application.error';
 import { UserNotFoundError } from '../application/errors/user-not-found.error';
 import { UserExistsError } from '../application/errors/user-exists.error';
 import { Result } from '@/shared/lib/result';
+import { DB } from '@/database/db';
 
 @Injectable()
 export class UserRepository {

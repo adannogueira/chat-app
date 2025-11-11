@@ -4,9 +4,10 @@ import { WebSocketEventListener } from './listeners/websocket-event.listener';
 import { ConversationModule } from '@/conversation/conversation.module';
 import { MessagingGateway } from './gateway/messaging.gateway';
 import { AuthenticationModule } from '@/authentication/auth.module';
+import { LoggerModule } from '@/logger/logger.module';
 
 @Module({
-  imports: [ConversationModule, AuthenticationModule],
+  imports: [ConversationModule, AuthenticationModule, LoggerModule],
   providers: [
     ConversationLastMessageUpdaterListener,
     WebSocketEventListener,

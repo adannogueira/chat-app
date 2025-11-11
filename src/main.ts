@@ -4,9 +4,16 @@ import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
+import { LokiLoggerService } from '@/logger/loki-logger.service';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+  });
+
+  const logger = app.get(LokiLoggerService);
+  app.useLogger(logger);
+
   app.setGlobalPrefix('api');
 
   const config = new DocumentBuilder()

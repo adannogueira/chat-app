@@ -1,7 +1,7 @@
 import { CamelCasePlugin, Kysely, PostgresDialect, sql } from "kysely";
-import { DB } from "kysely-codegen";
 import { Pool } from "pg";
 import { config } from "dotenv";
+import { DB } from "@/database/db";
 
 config();
 
